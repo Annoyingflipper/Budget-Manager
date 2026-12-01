@@ -58,4 +58,32 @@ describe('RuleSettingsPanel', () => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     },
   );
+
+  it('keeps inputs and Save disabled until the saved split has loaded', async () => {
+    let resolve!: (v: never[]) => void;
+    vi.mocked(api.listRuleSettings).mockReturnValue(new Promise((r) => { resolve = r; }));
+    render(<RuleSettingsPanel />);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByLabelText('Needs %')).toBeDisabled();
+    resolve([]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  });
+
+  it('stays disabled and explains when the saved split fails to load', async () => {
+    vi.mocked(api.listRuleSettings).mockRejectedValue(new Error('down'));
+    render(<RuleSettingsPanel />);
+    expect(await screen.findByText("Couldn't load your split — try again later.")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByLabelText('Needs %')).toBeDisabled();
+  });
+
+  it('announces a save failure in a status region and clears it on edit', async () => {
+    vi.mocked(api.saveRulePcts).mockRejectedValue(new Error('nope'));
+    const user = await setup();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('nope');
+    await type(user, 'Needs %', '45');
+    expect(screen.queryByText('nope')).not.toBeInTheDocument();
+  });
 });

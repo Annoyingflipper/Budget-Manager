@@ -10,6 +10,8 @@ const FIELDS: { key: Field; label: string }[] = [
   { key: 'savings', label: 'Savings %' },
 ];
 
+const LOAD_ERROR = "Couldn't load your split — try again later.";
+
 /** A whole number 0-100, or null when the text is anything else. */
 function parsePct(text: string): number | null {
   if (!/^\d+$/.test(text.trim())) return null;
@@ -26,6 +28,7 @@ export default function RuleSettingsPanel() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,8 +38,9 @@ export default function RuleSettingsPanel() {
         if (cancelled) return;
         const p = pctsForMonth(rows, formatMonth(new Date()));
         setValues({ needs: String(p.needs), wants: String(p.wants), savings: String(p.savings) });
+        setLoaded(true);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) setError(LOAD_ERROR);
       }
     })();
     return () => { cancelled = true; };
@@ -45,7 +49,7 @@ export default function RuleSettingsPanel() {
   const parsed = FIELDS.map((f) => parsePct(values[f.key]));
   const allValid = parsed.every((n) => n !== null);
   const sum = allValid ? (parsed as number[]).reduce((a, b) => a + b, 0) : null;
-  const canSave = allValid && sum === 100 && !saving;
+  const canSave = loaded && allValid && sum === 100 && !saving;
 
   async function save() {
     if (!canSave) return;
@@ -83,7 +87,8 @@ export default function RuleSettingsPanel() {
               min={0}
               max={100}
               value={values[f.key]}
-              onChange={(e) => { setSaved(false); setValues((v) => ({ ...v, [f.key]: e.target.value })); }}
+              disabled={!loaded}
+              onChange={(e) => { setSaved(false); setError(null); setValues((v) => ({ ...v, [f.key]: e.target.value })); }}
               aria-label={f.label}
               className="block w-24 mt-1 px-2 py-1 border border-highlight rounded-control bg-bg text-body"
             />
@@ -98,14 +103,16 @@ export default function RuleSettingsPanel() {
           Save
         </button>
       </div>
-      {allValid && sum !== 100 && (
-        <div className="text-negative text-caption mt-2">Must add up to 100 (now {sum})</div>
-      )}
-      {!allValid && (
-        <div className="text-negative text-caption mt-2">Each value must be a whole number from 0 to 100.</div>
-      )}
-      {error && <div className="text-negative text-caption mt-2">{error}</div>}
-      {saved && <div className="text-positive text-caption mt-2">Saved.</div>}
+      <div role="status" aria-live="polite">
+        {loaded && allValid && sum !== 100 && (
+          <div className="text-negative text-caption mt-2">Must add up to 100 (now {sum})</div>
+        )}
+        {loaded && !allValid && (
+          <div className="text-negative text-caption mt-2">Each value must be a whole number from 0 to 100.</div>
+        )}
+        {error && <div className="text-negative text-caption mt-2">{error}</div>}
+        {saved && <div className="text-positive text-caption mt-2">Saved.</div>}
+      </div>
     </section>
   );
 }
