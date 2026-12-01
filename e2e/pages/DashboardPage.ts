@@ -19,6 +19,12 @@ export class DashboardPage {
   get dueSoonBucket(): Locator { return this.page.getByTestId('bucket-dueSoon'); }
   get cashflowVerdict(): Locator { return this.page.getByTestId('cashflow-verdict'); }
 
+  get ruleInvite(): Locator { return this.page.getByTestId('budget-rule-invite'); }
+  get rulePanel(): Locator { return this.page.getByTestId('budget-rule-panel'); }
+  ruleRow(bucket: 'needs' | 'wants' | 'savings'): Locator {
+    return this.page.getByTestId(`rule-row-${bucket}`);
+  }
+
   async goto(): Promise<void> {
     await this.page.goto('/');
     // Dismiss the changelog modal if it appears (auto-shows on first visit after a

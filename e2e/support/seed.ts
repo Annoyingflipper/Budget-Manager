@@ -29,6 +29,11 @@ export async function reseedTestUser(): Promise<CategoryIdMap> {
   // test user and every subtotal assertion becomes non-deterministic.
   await del('accounts', uid);
   await del('exchange_rates', uid);
+  // v2.3: goals are referenced by line_items.goal_id (ON DELETE SET NULL, and the
+  // items are already gone); budget_rule_settings holds the 50/30/20 split. Both
+  // are global to the user, so leftovers would leak across runs.
+  await del('goals', uid);
+  await del('budget_rule_settings', uid);
 
   // 2. Re-create the 8 default categories.
   const { data: cats, error: catErr } = await admin
@@ -53,7 +58,14 @@ export async function reseedTestUser(): Promise<CategoryIdMap> {
   const { error: prefErr } = await admin
     .from('user_preferences')
     .upsert(
-      { user_id: uid, theme: 'peach', color_mode: 'light', base_currency: 'USD' },
+      {
+        user_id: uid,
+        theme: 'peach',
+        color_mode: 'light',
+        base_currency: 'USD',
+        // v2.3: null = the dashboard shows the 50/30/20 invite, not the panel.
+        rule_start_month: null,
+      },
       { onConflict: 'user_id' },
     );
   if (prefErr) throw new Error(`Failed to reset preferences: ${prefErr.message}`);
@@ -63,7 +75,7 @@ export async function reseedTestUser(): Promise<CategoryIdMap> {
 
 async function del(
   table: 'line_items' | 'income' | 'categories' | 'accounts' | 'exchange_rates'
-    | 'line_item_attachments',
+    | 'line_item_attachments' | 'goals' | 'budget_rule_settings',
   uid: string,
 ): Promise<void> {
   const { error } = await admin.from(table).delete().eq('user_id', uid);

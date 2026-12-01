@@ -37,8 +37,20 @@ export default defineConfig({
     {
       name: 'chromium',
       // Month-mutating specs run separately — see below.
-      testIgnore: /(delete-month|rollover)\.e2e\.ts/,
+      testIgnore: /(delete-month|rollover|budget-rule)\.e2e\.ts/,
       dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/user.json' },
+    },
+    {
+      // Category buckets, the 50/30/20 split and user_preferences.rule_start_month
+      // are global to the shared test user: assigning a bucket flips the dashboard
+      // from the invite card to the panel for every spec on every worker. So this
+      // spec runs alone, after the parallel project, and resets that state when
+      // it finishes. It does not touch months, so it precedes the month-mutating
+      // projects rather than following them.
+      name: 'chromium-budget-rule',
+      testMatch: /budget-rule\.e2e\.ts/,
+      dependencies: ['chromium'],
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/user.json' },
     },
     {
@@ -65,7 +77,7 @@ export default defineConfig({
       // parallel 'chromium' project.
       name: 'chromium-rollover',
       testMatch: /rollover\.e2e\.ts/,
-      dependencies: ['chromium'],
+      dependencies: ['chromium-budget-rule'],
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/user.json' },
     },
     {
