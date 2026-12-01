@@ -148,4 +148,25 @@ describe('CategoryTable', () => {
     // Sanity check: row B is the confirming one (it has the projected value 2).
     expect(screen.getAllByDisplayValue('2').length).toBeGreaterThan(0);
   });
+
+  describe('group chip', () => {
+    const withItem = { ...baseCategory, items: [claudeItem] };
+    it('renders nothing when bucket is undefined', () => {
+      setup(withItem);
+      expect(screen.queryByText(/^(Needs|Wants|Savings)/)).not.toBeInTheDocument();
+    });
+    it('renders plain Wants when ok', () => {
+      render(<CategoryTable category={withItem} periodMonth="2026-06-01" onCategoryChange={vi.fn()} bucket="wants" bucketStatus="ok" />);
+      const chip = screen.getByText('Wants');
+      expect(chip).not.toHaveClass('text-negative');
+    });
+    it('renders Needs · over in negative when over', () => {
+      render(<CategoryTable category={withItem} periodMonth="2026-06-01" onCategoryChange={vi.fn()} bucket="needs" bucketStatus="over" />);
+      expect(screen.getByText('Needs · over')).toHaveClass('text-negative');
+    });
+    it('renders Savings · short on an empty card too', () => {
+      render(<CategoryTable category={baseCategory} periodMonth="2026-06-01" onCategoryChange={vi.fn()} bucket="savings" bucketStatus="short" />);
+      expect(screen.getByText('Savings · short')).toHaveClass('text-negative');
+    });
+  });
 });

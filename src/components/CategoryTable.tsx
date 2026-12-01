@@ -3,13 +3,15 @@ import LineItemRow from './LineItemRow';
 import DraftRow from './DraftRow';
 import EmptyCategoryCard from './EmptyCategoryCard';
 import CategoryBudgetBar from './CategoryBudgetBar';
+import GroupChip from './GroupChip';
 import { ROW_GRID } from './rowGrid';
 import { addLineItem } from '../api/budget';
 import { difference, differenceClass, formatMoney, sum } from '../utils/money';
 import type { Currency } from '../utils/currency';
 import type { RateRow } from '../utils/rates';
 import type { Attachment } from '../types';
-import type { CategoryWithItems, LineItem } from '../types';
+import type { Bucket, CategoryWithItems, LineItem } from '../types';
+import type { BucketStatus } from '../utils/budgetRule';
 
 type Props = {
   category: CategoryWithItems;
@@ -21,11 +23,14 @@ type Props = {
   rates?: RateRow[];
   attachments?: Attachment[];
   onAttachmentsChange?: () => void;
+  /** 50/30/20 group chip; omitted when the month is outside the rule range. */
+  bucket?: Bucket | null;
+  bucketStatus?: BucketStatus;
 };
 
 export default function CategoryTable({
   category, periodMonth, onCategoryChange, base = 'USD', rates = [],
-  attachments = [], onAttachmentsChange,
+  attachments = [], onAttachmentsChange, bucket, bucketStatus,
 }: Props) {
   const [drafting, setDrafting] = useState(false);
   const [confirmingItemId, setConfirmingItemId] = useState<number | null>(null);
@@ -61,6 +66,8 @@ export default function CategoryTable({
         categoryName={category.name}
         categoryIcon={category.icon}
         onAddFirst={() => setDrafting(true)}
+        bucket={bucket}
+        bucketStatus={bucketStatus}
       />
     );
   }
@@ -71,6 +78,7 @@ export default function CategoryTable({
         <div className="flex items-center gap-1.5">
           <span className="text-body">{category.icon}</span>
           <span className="text-heading">{category.name}</span>
+          <GroupChip bucket={bucket} status={bucketStatus} />
         </div>
         <span className={`text-label ${differenceClass('cost', subDiff)}`}>
           {subDiff === 0 ? 'on budget' : (subDiff > 0 ? `${formatMoney(subDiff)} over` : `${formatMoney(Math.abs(subDiff))} under`)}

@@ -19,6 +19,10 @@ import TotalAvailable from './components/TotalAvailable';
 import { getBudget, listMonths, rolloverMonth, deleteMonth } from './api/budget';
 import { getLastSeenChangelogVersion, setLastSeenChangelogVersion, getBaseCurrency } from './api/userPrefs';
 import { listAccounts } from './api/accounts';
+import { listRuleSettings, getRuleStartMonth } from './api/budgetRule';
+import type { RuleSettingsRow } from './api/budgetRule';
+import { evaluateMonth, isInRuleRange, pctsForMonth } from './utils/budgetRule';
+import BudgetRulePanel, { BudgetRuleInvite } from './components/BudgetRulePanel';
 import { listRates, ensureTodayRates } from './api/rates';
 import { listAttachments } from './api/attachments';
 import { todayISO } from './utils/date';
@@ -60,6 +64,8 @@ function BudgetApp() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [rates, setRates] = useState<RateRow[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [ruleSettings, setRuleSettings] = useState<RuleSettingsRow[]>([]);
+  const [ruleStartMonth, setRuleStartMonth] = useState<string | null>(null);
   const [baseCurrency, setBaseCurrency] = useState<Currency>('USD');
 
   useEffect(() => {
@@ -101,10 +107,16 @@ function BudgetApp() {
 
   useEffect(() => {
     let cancelled = false;
-    // All three are non-fatal: an accounts or rates problem must never stop
+    // All of these are non-fatal: an accounts or rates problem must never stop
     // the budget itself from rendering.
     listAccounts()
       .then((a) => { if (!cancelled) setAccounts(a); })
+      .catch(() => { /* non-fatal */ });
+    listRuleSettings()
+      .then((r) => { if (!cancelled) setRuleSettings(r); })
+      .catch(() => { /* non-fatal */ });
+    getRuleStartMonth()
+      .then((m) => { if (!cancelled) setRuleStartMonth(m); })
       .catch(() => { /* non-fatal */ });
     getBaseCurrency()
       .then((c) => { if (!cancelled) setBaseCurrency(c); })
@@ -198,6 +210,11 @@ function BudgetApp() {
     catch { /* non-fatal */ }
   }, []);
 
+  const inRuleRange = isInRuleRange(selectedMonth, ruleStartMonth);
+  const ruleEvaluation = budget && inRuleRange
+    ? evaluateMonth(budget.categories, budget.income, pctsForMonth(ruleSettings, selectedMonth))
+    : null;
+
   if (error) return <div className="p-8 text-negative">Error: {error}</div>;
   if (!budget) return <div className="p-8 text-muted">Loading budget…</div>;
 
@@ -246,6 +263,15 @@ function BudgetApp() {
                   periodMonth={selectedMonth}
                   onChange={updateIncomeLocal}
                 />
+                {ruleEvaluation ? (
+                  <BudgetRulePanel
+                    evaluation={ruleEvaluation}
+                    monthLabel={formatMonthLabel(selectedMonth)}
+                    onOpenSettings={() => setPage('settings')}
+                  />
+                ) : ruleStartMonth === null && selectedMonth === formatMonth(new Date()) ? (
+                  <BudgetRuleInvite onOpenSettings={() => setPage('settings')} />
+                ) : null}
                 <StillToPay categories={budget.categories} />
                 <ComingUp
                   categories={budget.categories}
@@ -268,6 +294,12 @@ function BudgetApp() {
                     rates={rates}
                     attachments={attachments}
                     onAttachmentsChange={reloadAttachments}
+                    bucket={ruleEvaluation ? c.bucket : undefined}
+                    bucketStatus={
+                      ruleEvaluation && ruleEvaluation.evaluated && c.bucket
+                        ? ruleEvaluation.buckets[c.bucket].status
+                        : undefined
+                    }
                   />
                 ))}
                 <GrandTotals categories={budget.categories} />
