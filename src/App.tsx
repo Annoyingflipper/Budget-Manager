@@ -19,6 +19,7 @@ import TotalAvailable from './components/TotalAvailable';
 import { getBudget, listMonths, rolloverMonth, deleteMonth } from './api/budget';
 import { getLastSeenChangelogVersion, setLastSeenChangelogVersion, getBaseCurrency } from './api/userPrefs';
 import { listAccounts } from './api/accounts';
+import { listGoals } from './api/goals';
 import { listRuleSettings, getRuleStartMonth } from './api/budgetRule';
 import type { RuleSettingsRow } from './api/budgetRule';
 import { evaluateMonth, isInRuleRange, pctsForMonth } from './utils/budgetRule';
@@ -30,7 +31,7 @@ import { CHANGELOG, LATEST_VERSION } from './changelog';
 import { formatMonth, formatMonthLabel, nextMonth, prevMonth } from './utils/month';
 import type { Currency } from './utils/currency';
 import type { RateRow } from './utils/rates';
-import type { Account, Attachment, Budget, CategoryWithItems, Income } from './types';
+import type { Account, Attachment, Budget, CategoryWithItems, Goal, Income } from './types';
 import type { Page } from './navigation';
 
 // Split out of the initial bundle: each is reached by an explicit click and
@@ -66,6 +67,7 @@ function BudgetApp() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [ruleSettings, setRuleSettings] = useState<RuleSettingsRow[]>([]);
   const [ruleStartMonth, setRuleStartMonth] = useState<string | null | undefined>(undefined); // undefined = not loaded (or failed): show neither panel nor invite
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [baseCurrency, setBaseCurrency] = useState<Currency>('USD');
 
   useEffect(() => {
@@ -111,6 +113,9 @@ function BudgetApp() {
     // the budget itself from rendering.
     listAccounts()
       .then((a) => { if (!cancelled) setAccounts(a); })
+      .catch(() => { /* non-fatal */ });
+    listGoals()
+      .then((g) => { if (!cancelled) setGoals(g); })
       .catch(() => { /* non-fatal */ });
     listRuleSettings()
       .then((r) => { if (!cancelled) setRuleSettings(r); })
@@ -294,6 +299,7 @@ function BudgetApp() {
                     rates={rates}
                     attachments={attachments}
                     onAttachmentsChange={reloadAttachments}
+                    goals={goals}
                     bucket={ruleEvaluation ? c.bucket : undefined}
                     bucketStatus={
                       ruleEvaluation && ruleEvaluation.evaluated && c.bucket

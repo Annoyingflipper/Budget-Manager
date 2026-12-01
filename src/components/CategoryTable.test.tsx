@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CategoryTable from './CategoryTable';
 import * as api from '../api/budget';
-import type { CategoryWithItems, LineItem } from '../types';
+import type { CategoryWithItems, Goal, LineItem } from '../types';
 
 vi.mock('../api/budget');
 
@@ -168,6 +168,21 @@ describe('CategoryTable', () => {
     it('renders Savings · short on an empty card too', () => {
       render(<CategoryTable category={baseCategory} periodMonth="2026-06-01" onCategoryChange={vi.fn()} bucket="savings" bucketStatus="short" />);
       expect(screen.getByText('Savings · short')).toHaveClass('text-negative');
+    });
+  });
+
+  describe('goals', () => {
+    const goals: Goal[] = [{ id: 3, name: 'Trip', icon: '✈️', targetAmount: 2000, displayOrder: 1 }];
+    const withItem = { ...baseCategory, items: [claudeItem] };
+
+    it('passes goals to rows only for a savings category', () => {
+      render(<CategoryTable category={{ ...withItem, bucket: 'savings' }} periodMonth="2026-06-01" onCategoryChange={vi.fn()} goals={goals} />);
+      expect(screen.getByLabelText('Goal for Claude')).toBeInTheDocument();
+    });
+
+    it('does not render the picker for a non-savings category', () => {
+      render(<CategoryTable category={{ ...withItem, bucket: 'needs' }} periodMonth="2026-06-01" onCategoryChange={vi.fn()} goals={goals} />);
+      expect(screen.queryByLabelText('Goal for Claude')).toBeNull();
     });
   });
 });

@@ -10,7 +10,7 @@ import { difference, differenceClass, formatMoney, sum } from '../utils/money';
 import type { Currency } from '../utils/currency';
 import type { RateRow } from '../utils/rates';
 import type { Attachment } from '../types';
-import type { Bucket, CategoryWithItems, LineItem } from '../types';
+import type { Bucket, CategoryWithItems, Goal, LineItem } from '../types';
 import type { BucketStatus } from '../utils/budgetRule';
 
 type Props = {
@@ -26,11 +26,13 @@ type Props = {
   /** 50/30/20 group chip; omitted when the month is outside the rule range. */
   bucket?: Bucket | null;
   bucketStatus?: BucketStatus;
+  /** Goals a Savings expense can be linked to; ignored for other categories. */
+  goals?: Goal[];
 };
 
 export default function CategoryTable({
   category, periodMonth, onCategoryChange, base = 'USD', rates = [],
-  attachments = [], onAttachmentsChange, bucket, bucketStatus,
+  attachments = [], onAttachmentsChange, bucket, bucketStatus, goals,
 }: Props) {
   const [drafting, setDrafting] = useState(false);
   const [confirmingItemId, setConfirmingItemId] = useState<number | null>(null);
@@ -122,6 +124,7 @@ export default function CategoryTable({
             rates={rates}
             attachments={attachments.filter((a) => a.lineItemId === item.id)}
             onAttachmentsChange={onAttachmentsChange}
+            goals={category.bucket === 'savings' ? goals : undefined}
           />
         ))}
         {drafting && (

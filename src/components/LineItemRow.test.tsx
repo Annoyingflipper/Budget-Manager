@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import LineItemRow from './LineItemRow';
 import * as api from '../api/budget';
-import type { LineItem } from '../types';
+import type { Goal, LineItem } from '../types';
 
 vi.mock('../api/budget');
 
@@ -379,5 +379,51 @@ describe('LineItemRow', () => {
     await user.clear(input);
     await user.type(input, 'Broadband');
     expect(screen.getByLabelText('Name for Internet')).toHaveValue('Broadband');
+  });
+
+  describe('goal picker', () => {
+    const goals: Goal[] = [
+      { id: 3, name: 'Emergency fund', icon: '🛟', targetAmount: 6000, displayOrder: 1 },
+      { id: 4, name: 'Trip', icon: '✈️', targetAmount: 2000, displayOrder: 2 },
+    ];
+
+    it('is absent when goals is undefined', () => {
+      renderRow();
+      expect(screen.queryByLabelText('Goal for Netflix')).toBeNull();
+    });
+
+    it('saves the chosen goal', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.updateLineItem).mockResolvedValue();
+      const { onChange } = renderRow({ goals });
+      await user.selectOptions(screen.getByLabelText('Goal for Netflix'), '3');
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ goalId: 3 }));
+      await waitFor(() => expect(api.updateLineItem).toHaveBeenCalledWith(42, { goalId: 3 }));
+    });
+
+    it('sends null for "No goal"', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.updateLineItem).mockResolvedValue();
+      renderRow({ goals, item: { ...baseItem, goalId: 3 } });
+      const select = screen.getByLabelText('Goal for Netflix') as HTMLSelectElement;
+      expect(select.value).toBe('3');
+      await user.selectOptions(select, '');
+      await waitFor(() => expect(api.updateLineItem).toHaveBeenCalledWith(42, { goalId: null }));
+    });
+
+    it('shows "No goal" for a goalId that is not in the list', () => {
+      renderRow({ goals, item: { ...baseItem, goalId: 99 } });
+      const select = screen.getByLabelText('Goal for Netflix') as HTMLSelectElement;
+      expect(select.value).toBe('');
+      expect(screen.getByRole('option', { name: 'No goal' })).toBeInTheDocument();
+    });
+
+    it('rolls back when the save fails', async () => {
+      const user = userEvent.setup();
+      vi.mocked(api.updateLineItem).mockRejectedValue(new Error('boom'));
+      const { onChange } = renderRow({ goals });
+      await user.selectOptions(screen.getByLabelText('Goal for Netflix'), '4');
+      await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(baseItem));
+    });
   });
 });

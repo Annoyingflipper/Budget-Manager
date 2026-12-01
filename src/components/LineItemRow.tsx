@@ -11,7 +11,7 @@ import DateCell from './DateCell';
 import AttachmentStrip from './AttachmentStrip';
 import AttachmentViewer from './AttachmentViewer';
 import { uploadAttachment, deleteAttachment } from '../api/attachments';
-import type { Attachment } from '../types';
+import type { Attachment, Goal } from '../types';
 import type { RateRow } from '../utils/rates';
 import type { LineItem } from '../types';
 
@@ -27,6 +27,8 @@ type Props = {
   rates?: RateRow[];
   attachments?: Attachment[];
   onAttachmentsChange?: () => void;
+  /** Savings rows only: when provided, the row offers a goal picker. */
+  goals?: Goal[];
 };
 
 export default function LineItemRow({
@@ -39,6 +41,7 @@ export default function LineItemRow({
   rates = [],
   attachments = [],
   onAttachmentsChange,
+  goals,
 }: Props) {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -133,6 +136,14 @@ export default function LineItemRow({
     const previous = item;
     onChange(withConversion({ ...item, currency: next }));
     try { await updateLineItem(item.id, { currency: next }); }
+    catch { onChange(previous); }
+  }
+
+  async function saveGoal(next: number | null) {
+    if (next === item.goalId) return;
+    const previous = item;
+    onChange({ ...item, goalId: next });
+    try { await updateLineItem(item.id, { goalId: next }); }
     catch { onChange(previous); }
   }
 
@@ -320,6 +331,23 @@ export default function LineItemRow({
     </div>
   );
 
+  // A goalId that no longer matches a goal (deleted, or not loaded) reads as
+  // "No goal" rather than leaving the select with no matching option.
+  const goalStrip = !goals ? null : (
+    <label className="flex items-center gap-1 text-caption text-muted pl-1 pb-1">
+      <span aria-hidden="true">Goal</span>
+      <select
+        value={goals.some((g) => g.id === item.goalId) ? String(item.goalId) : ''}
+        onChange={(e) => saveGoal(e.target.value ? Number(e.target.value) : null)}
+        aria-label={`Goal for ${item.name}`}
+        className="px-1 py-0.5 border border-highlight rounded-control bg-card text-label"
+      >
+        <option value="">No goal</option>
+        {goals.map((g) => <option key={g.id} value={g.id}>{g.icon} {g.name}</option>)}
+      </select>
+    </label>
+  );
+
   const paidControl = (
     <DateCell
       value={item.paidOn}
@@ -380,6 +408,7 @@ export default function LineItemRow({
           </div>
         </div>
         {currencyStrip}
+        {goalStrip}
         {attachmentUi}
       </div>
     );
@@ -400,6 +429,7 @@ export default function LineItemRow({
         <div className="text-center">{deleteButton}</div>
       </div>
       {currencyStrip}
+      {goalStrip}
       <div className="pl-1 pb-1">{attachmentUi}</div>
     </div>
   );
