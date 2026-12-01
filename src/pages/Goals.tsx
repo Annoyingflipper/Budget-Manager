@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import GoalCard from '../components/GoalCard';
-import { listGoals, addGoal, updateGoal, deleteGoal, getRuleHistory } from '../api/goals';
+import { listGoals } from '../api/goals';
+import { addGoal, updateGoal, deleteGoal, getRuleHistory } from '../api/goalsAdmin';
 import { listRuleSettings, getRuleStartMonth } from '../api/budgetRule';
 import type { RuleSettingsRow } from '../api/budgetRule';
-import { buildHistory, goalProgress, incomeBase, pctsForMonth } from '../utils/budgetRule';
-import type { HistoryRow } from '../utils/budgetRule';
+import { incomeBase, pctsForMonth } from '../utils/budgetRule';
+import { buildHistory, goalProgress } from '../utils/ruleHistory';
+import type { HistoryRow } from '../utils/ruleHistory';
 import { formatMoney } from '../utils/money';
 import { formatMonth, formatMonthLabel } from '../utils/month';
 import type { Currency } from '../utils/currency';

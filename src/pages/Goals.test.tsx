@@ -13,6 +13,8 @@ const getRuleStartMonth = vi.fn();
 
 vi.mock('../api/goals', () => ({
   listGoals: (...a: unknown[]) => listGoals(...a),
+}));
+vi.mock('../api/goalsAdmin', () => ({
   addGoal: (...a: unknown[]) => addGoal(...a),
   updateGoal: (...a: unknown[]) => updateGoal(...a),
   deleteGoal: (...a: unknown[]) => deleteGoal(...a),

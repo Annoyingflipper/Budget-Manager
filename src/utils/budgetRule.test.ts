@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_PCTS,
-  buildHistory,
-  goalProgress,
   evaluateMonth,
   incomeBase,
   isInRuleRange,
   pctsForMonth,
 } from './budgetRule';
+import { buildHistory, goalProgress } from './ruleHistory';
 import type { Bucket, CategoryWithItems, HistoryInput, LineItem } from '../types';
 
 function item(over: Partial<LineItem> = {}): LineItem {

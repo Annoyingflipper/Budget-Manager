@@ -33,7 +33,8 @@ vi.mock('../lib/supabase', () => ({
 vi.mock('./userPrefs', () => ({ getBaseCurrency: () => Promise.resolve('USD') }));
 vi.mock('./rates', () => ({ listRates: () => Promise.resolve([]) }));
 
-import { listGoals, addGoal, updateGoal, deleteGoal, getRuleHistory } from './goals';
+import { listGoals } from './goals';
+import { addGoal, updateGoal, deleteGoal, getRuleHistory } from './goalsAdmin';
 
 beforeEach(() => {
   calls.length = 0;
