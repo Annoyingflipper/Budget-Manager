@@ -65,7 +65,7 @@ function BudgetApp() {
   const [rates, setRates] = useState<RateRow[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [ruleSettings, setRuleSettings] = useState<RuleSettingsRow[]>([]);
-  const [ruleStartMonth, setRuleStartMonth] = useState<string | null>(null);
+  const [ruleStartMonth, setRuleStartMonth] = useState<string | null | undefined>(undefined); // undefined = not loaded (or failed): show neither panel nor invite
   const [baseCurrency, setBaseCurrency] = useState<Currency>('USD');
 
   useEffect(() => {
@@ -210,7 +210,7 @@ function BudgetApp() {
     catch { /* non-fatal */ }
   }, []);
 
-  const inRuleRange = isInRuleRange(selectedMonth, ruleStartMonth);
+  const inRuleRange = ruleStartMonth !== undefined && isInRuleRange(selectedMonth, ruleStartMonth);
   const ruleEvaluation = budget && inRuleRange
     ? evaluateMonth(budget.categories, budget.income, pctsForMonth(ruleSettings, selectedMonth))
     : null;
