@@ -105,3 +105,16 @@ export type Attachment = {
   byteSize: number;
   originalName: string;
 };
+
+export type Goal = {
+  id: number;
+  name: string;
+  icon: string;
+  targetAmount: number;
+  displayOrder: number;
+};
+
+/** Per-month budgets across a range, ascending by month, for 50/30/20 history. */
+export type HistoryInput = {
+  months: { month: string; income: Income; categories: CategoryWithItems[] }[];
+};

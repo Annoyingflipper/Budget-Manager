@@ -13,7 +13,7 @@ async function currentUserId(): Promise<string> {
   return data.user.id;
 }
 
-function normalizeItem(
+export function normalizeItem(
   raw: Record<string, unknown>,
   base: Currency,
   rates: Awaited<ReturnType<typeof listRates>>,
