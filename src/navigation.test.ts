@@ -6,8 +6,13 @@ describe('NAV_ITEMS', () => {
     // If a page is ever added to the union without a nav entry it becomes
     // unreachable from the UI, which no other test would catch.
     const pages = NAV_ITEMS.map((i) => i.page).sort();
-    const expected: Page[] = ['accounts', 'budget', 'insights', 'settings'];
+    const expected: Page[] = ['accounts', 'budget', 'goals', 'insights', 'settings'];
     expect(pages).toEqual(expected);
+  });
+
+  it('orders Budget, Goals, Accounts, Insights, Settings', () => {
+    expect(NAV_ITEMS.map((i) => i.page)).toEqual(['budget', 'goals', 'accounts', 'insights', 'settings']);
+    expect(NAV_ITEMS[1].icon).toBe('🎯');
   });
 
   it('leads with the dashboard', () => {

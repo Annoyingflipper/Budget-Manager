@@ -40,6 +40,7 @@ import type { Page } from './navigation';
 const Settings = lazy(() => import('./pages/Settings'));
 const Insights = lazy(() => import('./pages/Insights'));
 const Accounts = lazy(() => import('./pages/Accounts'));
+const Goals = lazy(() => import('./pages/Goals'));
 
 type CategoryAction = 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered' | 'group';
 
@@ -236,6 +237,21 @@ function BudgetApp() {
               />
             ) : page === 'accounts' ? (
               <Accounts onBack={() => setPage('budget')} base={baseCurrency} />
+            ) : page === 'goals' ? (
+              <Goals
+                onBack={() => setPage('budget')}
+                base={baseCurrency}
+                // The goal suggestions are sized from income. Only the current
+                // calendar month's income is on hand; for any other selected
+                // month pass zeros rather than fetch more, and the page asks
+                // for an amount instead of suggesting a wrong one.
+                currentIncome={
+                  selectedMonth === formatMonth(new Date())
+                    ? budget.income
+                    : { projected: 0, actual: 0 }
+                }
+                onGoalsChanged={() => setRefreshCounter((n) => n + 1)}
+              />
             ) : page === 'insights' ? (
               <Insights
                 selectedMonth={selectedMonth}

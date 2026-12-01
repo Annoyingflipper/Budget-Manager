@@ -1,5 +1,5 @@
 /**
- * The app's four destinations, in the order both navigations render them.
+ * The app's five destinations, in the order both navigations render them.
  *
  * SidebarNav (desktop) and TabBarNav (mobile) are two presentations of this
  * one list. Keeping it here is what stops them drifting apart — a destination
@@ -7,7 +7,7 @@
  * missed on, and nothing else would catch it.
  */
 
-export type Page = 'budget' | 'settings' | 'insights' | 'accounts';
+export type Page = 'budget' | 'settings' | 'insights' | 'accounts' | 'goals';
 
 export type NavItem = {
   page: Page;
@@ -19,6 +19,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { page: 'budget', label: 'Budget', icon: '💵' },
+  { page: 'goals', label: 'Goals', icon: '🎯' },
   { page: 'accounts', label: 'Accounts', icon: '🏦' },
   { page: 'insights', label: 'Insights', icon: '📊' },
   { page: 'settings', label: 'Settings', icon: '⚙️' },
