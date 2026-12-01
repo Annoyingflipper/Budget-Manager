@@ -32,7 +32,7 @@ export default function CategoriesEditor({ onCategoriesChanged }: Props = {}) {
       if (!uid) return;
       const { data, error: e } = await supabase
         .from('categories')
-        .select('id, name, display_order, icon')
+        .select('id, name, display_order, icon, bucket')
         .eq('user_id', uid)
         .order('display_order');
       if (cancelled) return;

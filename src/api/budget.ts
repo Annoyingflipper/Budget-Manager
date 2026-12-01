@@ -5,7 +5,7 @@ import { convertAmount } from '../utils/itemMoney';
 import { removeAttachmentsForItems } from './attachments';
 import { todayISO } from '../utils/date';
 import type { Currency } from '../utils/currency';
-import type { Budget, Income, LineItem, ExportRow } from '../types';
+import type { Bucket, Budget, Income, LineItem, ExportRow } from '../types';
 
 async function currentUserId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
@@ -27,6 +27,7 @@ function normalizeItem(
     actual: Number(raw.actual),
     paidOn: (raw.paid_on as string | null) ?? null,
     dueOn: (raw.due_on as string | null) ?? null,
+    goalId: (raw.goal_id as number | null) ?? null,
     currency: (raw.currency as Currency | null) ?? null,
     rateUnitsPerUsd:
       raw.rate_units_per_usd === null || raw.rate_units_per_usd === undefined
@@ -61,14 +62,14 @@ export async function getBudget(periodMonth: string): Promise<Budget> {
 
   const { data: categories, error: catErr } = await supabase
     .from('categories')
-    .select('id, name, display_order, icon')
+    .select('id, name, display_order, icon, bucket')
     .eq('user_id', userId)
     .order('display_order');
   if (catErr) throw catErr;
 
   const { data: items, error: itemsErr } = await supabase
     .from('line_items')
-    .select('id, category_id, name, projected, actual, paid_on, due_on, currency, rate_units_per_usd')
+    .select('id, category_id, name, projected, actual, paid_on, due_on, currency, rate_units_per_usd, goal_id')
     .eq('user_id', userId)
     .eq('period_month', periodMonth)
     .order('created_at');
@@ -98,6 +99,7 @@ export async function getBudget(periodMonth: string): Promise<Budget> {
       name: c.name,
       display_order: c.display_order,
       icon: c.icon,
+      bucket: (c.bucket as Bucket | null) ?? null,
       items: byCategory.get(c.id) ?? [],
     })),
   };
@@ -185,7 +187,7 @@ export async function addLineItem(
       period_month: periodMonth,
       due_on: item.dueOn ?? null,
     })
-    .select('id, category_id, name, projected, actual, paid_on, due_on, currency, rate_units_per_usd')
+    .select('id, category_id, name, projected, actual, paid_on, due_on, currency, rate_units_per_usd, goal_id')
     .single();
   if (error) throw error;
   const base = await getBaseCurrency();
@@ -203,9 +205,10 @@ export async function updateLineItem(
     dueOn: string | null;
     currency: Currency | null;
     rateUnitsPerUsd: number | null;
+    goalId: number | null;
   }>,
 ): Promise<void> {
-  const { paidOn, dueOn, currency, rateUnitsPerUsd, ...rest } = patch;
+  const { paidOn, dueOn, currency, rateUnitsPerUsd, goalId, ...rest } = patch;
   const dbPatch: Record<string, unknown> = { ...rest };
   // Presence-checked, so an explicit null clears the column instead of being
   // dropped as undefined.
@@ -213,6 +216,7 @@ export async function updateLineItem(
   if ('dueOn' in patch) dbPatch.due_on = dueOn;
   if ('currency' in patch) dbPatch.currency = currency;
   if ('rateUnitsPerUsd' in patch) dbPatch.rate_units_per_usd = rateUnitsPerUsd;
+  if ('goalId' in patch) dbPatch.goal_id = goalId;
   const { error } = await supabase.from('line_items').update(dbPatch).eq('id', id);
   if (error) throw error;
 }

@@ -9,11 +9,15 @@ export type Account = {
   display_order: number;
 };
 
+export type Bucket = 'needs' | 'wants' | 'savings';
+
 export type Category = {
   id: number;
   name: string;
   display_order: number;
   icon: string;
+  /** 50/30/20 bucket this category counts toward; null = unassigned. */
+  bucket: Bucket | null;
 };
 
 export type LineItem = {
@@ -26,6 +30,8 @@ export type LineItem = {
   paidOn: string | null; // ISO 'YYYY-MM-DD', or null when unpaid
   /** ISO 'YYYY-MM-DD' the expense is due, or null when no date is set. */
   dueOn: string | null;
+  /** Savings goal this expense contributes to, or null. */
+  goalId: number | null;
   /** null = no currency set = the user's base currency. */
   currency: Currency | null;
   /** Per-expense rate override, units per USD. null = use the daily rate table. */

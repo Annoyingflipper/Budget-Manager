@@ -12,7 +12,7 @@ function item(over: Partial<LineItem> = {}): LineItem {
     projected: 100,
     actual: 0,
     paidOn: null,
-    dueOn: null,
+    dueOn: null, goalId: null,
     currency: null,
     rateUnitsPerUsd: null,
     baseProjected: 100,
@@ -23,7 +23,7 @@ function item(over: Partial<LineItem> = {}): LineItem {
 }
 
 function categories(items: LineItem[]): CategoryWithItems[] {
-  return [{ id: 1, name: 'Bills', display_order: 1, icon: '🧾', items }];
+  return [{ id: 1, name: 'Bills', display_order: 1, icon: '🧾', bucket: null, items }];
 }
 
 describe('bucketFor', () => {
@@ -118,8 +118,8 @@ describe('summariseDue', () => {
   it('collects items across several categories', () => {
     const summary = summariseDue(
       [
-        { id: 1, name: 'A', display_order: 1, icon: '🧾', items: [item({ id: 1, dueOn: '2026-08-20' })] },
-        { id: 2, name: 'B', display_order: 2, icon: '🎬', items: [item({ id: 2, dueOn: '2026-08-21' })] },
+        { id: 1, name: 'A', display_order: 1, icon: '🧾', bucket: null, items: [item({ id: 1, dueOn: '2026-08-20' })] },
+        { id: 2, name: 'B', display_order: 2, icon: '🎬', bucket: null, items: [item({ id: 2, dueOn: '2026-08-21' })] },
       ],
       TODAY,
     );

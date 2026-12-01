@@ -293,6 +293,63 @@ describe('api/budget', () => {
     expect(budget.categories[0].items[0].dueOn).toBe('2026-09-03');
   });
 
+  it('getBudget maps bucket and goal_id, keeping null as null', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'income') return builder({ projected: 0, actual: 0 });
+      if (table === 'categories') {
+        const b = builder();
+        (b as { order: (...a: unknown[]) => unknown }).order = () =>
+          Promise.resolve({
+            data: [
+              { id: 1, name: 'Invest', display_order: 1, icon: '📈', bucket: 'savings' },
+              { id: 2, name: 'Misc', display_order: 2, icon: '🧾', bucket: null },
+            ],
+            error: null,
+          });
+        return b;
+      }
+      if (table === 'line_items') {
+        const b = builder();
+        (b as { order: (...a: unknown[]) => unknown }).order = () =>
+          Promise.resolve({
+            data: [
+              { id: 1, category_id: 1, name: 'ETF', projected: 1, actual: 0, paid_on: null,
+                due_on: null, currency: null, rate_units_per_usd: null, goal_id: 7 },
+              { id: 2, category_id: 2, name: 'Gum', projected: 1, actual: 0, paid_on: null,
+                due_on: null, currency: null, rate_units_per_usd: null, goal_id: null },
+            ],
+            error: null,
+          });
+        return b;
+      }
+      return builder();
+    });
+
+    const budget = await getBudget('2026-08-01');
+    expect(budget.categories[0].bucket).toBe('savings');
+    expect(budget.categories[1].bucket).toBeNull();
+    expect(budget.categories[0].items[0].goalId).toBe(7);
+    expect(budget.categories[1].items[0].goalId).toBeNull();
+    const selects = calls.filter((c) => c.kind === 'select').map((c) => String(c.args[0]));
+    expect(selects.some((s) => s.includes('display_order') && s.includes('bucket'))).toBe(true);
+    expect(selects.some((s) => s.includes('category_id') && s.includes('goal_id'))).toBe(true);
+  });
+
+  it('updateLineItem sends goal_id null when goalId is explicitly null', async () => {
+    fromMock.mockReturnValue(builder(null));
+    await updateLineItem(7, { goalId: null });
+    expect(calls.find((c) => c.kind === 'update')?.args[0]).toEqual({ goal_id: null });
+  });
+
+  it('updateLineItem maps a goalId to goal_id and omits it when absent', async () => {
+    fromMock.mockReturnValue(builder(null));
+    await updateLineItem(7, { goalId: 3 });
+    expect(calls.find((c) => c.kind === 'update')?.args[0]).toEqual({ goal_id: 3 });
+    calls.length = 0;
+    await updateLineItem(7, { projected: 5 });
+    expect(calls.find((c) => c.kind === 'update')?.args[0]).toEqual({ projected: 5 });
+  });
+
   it('updateLineItem maps dueOn to due_on', async () => {
     fromMock.mockReturnValue(builder(null));
     await updateLineItem(42, { dueOn: '2026-09-01' });

@@ -8,13 +8,13 @@ import type { RateRow } from '../utils/rates';
 function item(over: Partial<LineItem> = {}): LineItem {
   return {
     id: 1, category_id: 1, name: 'Rent', projected: 100, actual: 0,
-    paidOn: null, dueOn: null, currency: null, rateUnitsPerUsd: null,
+    paidOn: null, dueOn: null, goalId: null, currency: null, rateUnitsPerUsd: null,
     baseProjected: 100, baseActual: 0, rateResolved: true, ...over,
   };
 }
 
 function cats(items: LineItem[]): CategoryWithItems[] {
-  return [{ id: 1, name: 'Bills', display_order: 1, icon: '🧾', items }];
+  return [{ id: 1, name: 'Bills', display_order: 1, icon: '🧾', bucket: null, items }];
 }
 
 const USD_ACCOUNT: Account = {
@@ -143,8 +143,8 @@ describe('ComingUp', () => {
         <ComingUp
           categories={cats([
             item({ id: 1, dueOn: '2026-08-26', baseProjected: 845 }),
-            item({ id: 2, dueOn: null, baseProjected: 50 }),
-            item({ id: 3, dueOn: null, baseProjected: 60 }),
+            item({ id: 2, dueOn: null, goalId: null, baseProjected: 50 }),
+            item({ id: 3, dueOn: null, goalId: null, baseProjected: 60 }),
           ])}
           accounts={[USD_ACCOUNT]} rates={NO_RATES} base="USD" month={MONTH}
         />,
@@ -165,7 +165,7 @@ describe('ComingUp', () => {
         <ComingUp
           categories={cats([
             item({ id: 1, dueOn: '2026-08-26', baseProjected: 845 }),
-            item({ id: 2, dueOn: null, baseProjected: 50 }),
+            item({ id: 2, dueOn: null, goalId: null, baseProjected: 50 }),
           ])}
           accounts={[USD_ACCOUNT]} rates={NO_RATES} base="USD" month={MONTH}
         />,

@@ -18,8 +18,8 @@ const budget: Budget = {
   income: { projected: 5000, actual: 5000 },
   categories: [
     {
-      id: 1, name: 'Food', display_order: 0, icon: '🍔',
-      items: [{ id: 11, category_id: 1, name: 'Groceries', projected: 400, actual: 450, paidOn: null, dueOn: null,
+      id: 1, name: 'Food', display_order: 0, icon: '🍔', bucket: null,
+      items: [{ id: 11, category_id: 1, name: 'Groceries', projected: 400, actual: 450, paidOn: null, dueOn: null, goalId: null,
         currency: null, rateUnitsPerUsd: null, baseProjected: 400, baseActual: 450, rateResolved: true }],
     },
   ],

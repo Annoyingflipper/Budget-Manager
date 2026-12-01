@@ -15,9 +15,9 @@ vi.mock('../lib/supabase', () => ({
 }));
 
 const cats: Category[] = [
-  { id: 1, name: 'Services',      display_order: 1, icon: '🛠' },
-  { id: 2, name: 'Entertainment', display_order: 2, icon: '🎬' },
-  { id: 3, name: 'Loans',         display_order: 3, icon: '🏦' },
+  { id: 1, name: 'Services',      display_order: 1, icon: '🛠', bucket: null },
+  { id: 2, name: 'Entertainment', display_order: 2, icon: '🎬', bucket: null },
+  { id: 3, name: 'Loans',         display_order: 3, icon: '🏦', bucket: null },
 ];
 
 function builder(data: unknown) {

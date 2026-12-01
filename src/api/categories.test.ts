@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 type Call = { kind: string; args: unknown[] };
 const calls: Call[] = [];
@@ -36,6 +36,7 @@ import {
   setCategoryIcon,
   moveAndDeleteCategory,
   reorderCategories,
+  setCategoryBucket,
 } from './categories';
 
 beforeEach(() => {
@@ -55,7 +56,7 @@ describe('api/categories', () => {
       return b;
     });
     fromMock.mockImplementationOnce(() =>
-      builder({ id: 99, name: 'Vacation', display_order: 9, icon: '🏝' }),
+      builder({ id: 99, name: 'Vacation', display_order: 9, icon: '🏝', bucket: null }),
     );
 
     const created = await addCategory('Vacation', '🏝');
@@ -65,7 +66,7 @@ describe('api/categories', () => {
       kind: 'insert',
       args: [{ user_id: 'user-1', name: 'Vacation', icon: '🏝', display_order: 9 }],
     });
-    expect(created).toEqual({ id: 99, name: 'Vacation', display_order: 9, icon: '🏝' });
+    expect(created).toEqual({ id: 99, name: 'Vacation', display_order: 9, icon: '🏝', bucket: null });
   });
 
   it('renameCategory updates name by id', async () => {
@@ -97,6 +98,54 @@ describe('api/categories', () => {
     expect(calls.find((c) => c.kind === 'rpc')).toEqual({
       kind: 'rpc',
       args: ['reorder_categories', { ordered_ids: [3, 1, 2] }],
+    });
+  });
+
+  describe('setCategoryBucket', () => {
+    function mockTables(ruleStart: string | null) {
+      fromMock.mockImplementation((table: string) => {
+        if (table === 'user_preferences') {
+          const chain: Record<string, unknown> = {};
+          chain.select = (...args: unknown[]) => { calls.push({ kind: 'prefs-select', args }); return chain; };
+          chain.eq = () => chain;
+          chain.maybeSingle = () =>
+            Promise.resolve({ data: { rule_start_month: ruleStart }, error: null });
+          chain.upsert = (...args: unknown[]) => {
+            calls.push({ kind: 'prefs-upsert', args });
+            return Promise.resolve({ error: null });
+          };
+          return chain;
+        }
+        return builder();
+      });
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-15T12:00:00'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('updates the category bucket and stamps rule_start_month when it is null', async () => {
+      mockTables(null);
+      await setCategoryBucket(5, 'needs');
+      expect(calls.find((c) => c.kind === 'update')?.args[0]).toEqual({ bucket: 'needs' });
+      expect(calls.find((c) => c.kind === 'eq')).toEqual({ kind: 'eq', args: ['id', 5] });
+      const upsert = calls.find((c) => c.kind === 'prefs-upsert');
+      expect(upsert?.args[0]).toMatchObject({ user_id: 'user-1', rule_start_month: '2026-12-01' });
+      expect(upsert?.args[1]).toEqual({ onConflict: 'user_id' });
+    });
+
+    it('leaves rule_start_month alone when already set', async () => {
+      mockTables('2026-12-01');
+      await setCategoryBucket(5, 'wants');
+      expect(calls.some((c) => c.kind === 'prefs-upsert')).toBe(false);
+    });
+
+    it('accepts null to clear the bucket', async () => {
+      mockTables('2026-11-01');
+      await setCategoryBucket(5, null);
+      expect(calls.find((c) => c.kind === 'update')?.args[0]).toEqual({ bucket: null });
     });
   });
 });

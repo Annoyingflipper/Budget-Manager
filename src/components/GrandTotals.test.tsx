@@ -13,6 +13,7 @@ function category(
     name,
     display_order: id,
     icon: '',
+    bucket: null,
     items: items.map((i) => ({
       id: i.id,
       category_id: id,
@@ -20,7 +21,7 @@ function category(
       projected: i.projected,
       actual: i.actual,
       paidOn: null,
-      dueOn: null,
+      dueOn: null, goalId: null,
       currency: null,
       rateUnitsPerUsd: null,
       baseProjected: i.baseProjected ?? i.projected,

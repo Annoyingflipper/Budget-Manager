@@ -5,10 +5,10 @@ import type { CategoryWithItems } from '../types';
 
 function cat(items: Array<{ projected: number; paidOn: string | null }>): CategoryWithItems {
   return {
-    id: 1, name: 'Cat', display_order: 1, icon: '',
+    id: 1, name: 'Cat', display_order: 1, icon: '', bucket: null,
     items: items.map((i, idx) => ({
       id: idx, category_id: 1, name: `Item${idx}`,
-      projected: i.projected, actual: 0, paidOn: i.paidOn, dueOn: null,
+      projected: i.projected, actual: 0, paidOn: i.paidOn, dueOn: null, goalId: null,
       currency: null, rateUnitsPerUsd: null,
       baseProjected: i.projected, baseActual: 0, rateResolved: true,
     })),

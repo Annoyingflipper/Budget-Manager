@@ -11,6 +11,7 @@ function cat(
     name: `Cat${id}`,
     display_order: id,
     icon: '',
+    bucket: null,
     items: items.map((i, idx) => ({
       id: id * 100 + idx,
       category_id: id,
@@ -18,7 +19,7 @@ function cat(
       projected: i.projected,
       actual: 0,
       paidOn: i.paidOn,
-      dueOn: null,
+      dueOn: null, goalId: null,
       currency: null,
       rateUnitsPerUsd: null,
       baseProjected: i.projected,

@@ -5,10 +5,10 @@ import type { CategoryWithItems } from '../types';
 
 function cat(flags: boolean[]): CategoryWithItems {
   return {
-    id: 1, name: 'Cat', display_order: 1, icon: '',
+    id: 1, name: 'Cat', display_order: 1, icon: '', bucket: null,
     items: flags.map((resolved, idx) => ({
       id: idx, category_id: 1, name: `Item${idx}`,
-      projected: 10, actual: 10, paidOn: null, dueOn: null,
+      projected: 10, actual: 10, paidOn: null, dueOn: null, goalId: null,
       currency: resolved ? null : ('VES' as const),
       rateUnitsPerUsd: null,
       baseProjected: 10, baseActual: 10,

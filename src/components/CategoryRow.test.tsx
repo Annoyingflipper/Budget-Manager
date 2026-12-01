@@ -12,6 +12,7 @@ const baseCategory: Category = {
   name: 'Services',
   display_order: 1,
   icon: '🛠',
+  bucket: null,
 };
 
 function setup(category: Category = baseCategory) {
@@ -60,7 +61,7 @@ describe('CategoryRow', () => {
     // Eight of these render on Settings and they are that page's entire axe
     // failure — which its existing a11y test never saw, because it scanned
     // before CategoriesEditor's fetch resolved.
-    setup({ id: 1, name: 'Services', display_order: 0, icon: '🔧' });
+    setup({ id: 1, name: 'Services', display_order: 0, icon: '🔧', bucket: null });
     expect(screen.getByLabelText('Name for Services')).toBeInTheDocument();
   });
 });

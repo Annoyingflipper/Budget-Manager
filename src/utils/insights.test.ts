@@ -7,17 +7,17 @@ function budget(): Budget {
     income: { projected: 5000, actual: 5000 },
     categories: [
       {
-        id: 1, name: 'Food', display_order: 0, icon: '🍔',
+        id: 1, name: 'Food', display_order: 0, icon: '🍔', bucket: null,
         items: [
-          { id: 11, category_id: 1, name: 'Groceries', projected: 400, actual: 450, paidOn: null, dueOn: null,
+          { id: 11, category_id: 1, name: 'Groceries', projected: 400, actual: 450, paidOn: null, dueOn: null, goalId: null,
             currency: null, rateUnitsPerUsd: null, baseProjected: 400, baseActual: 450, rateResolved: true },
-          { id: 12, category_id: 1, name: 'Dining', projected: 200, actual: 180, paidOn: null, dueOn: null,
+          { id: 12, category_id: 1, name: 'Dining', projected: 200, actual: 180, paidOn: null, dueOn: null, goalId: null,
             currency: null, rateUnitsPerUsd: null, baseProjected: 200, baseActual: 180, rateResolved: true },
         ],
       },
       {
-        id: 2, name: 'Rent', display_order: 1, icon: '🏠',
-        items: [{ id: 21, category_id: 2, name: 'Apartment', projected: 1650, actual: 1650, paidOn: null, dueOn: null,
+        id: 2, name: 'Rent', display_order: 1, icon: '🏠', bucket: null,
+        items: [{ id: 21, category_id: 2, name: 'Apartment', projected: 1650, actual: 1650, paidOn: null, dueOn: null, goalId: null,
           currency: null, rateUnitsPerUsd: null, baseProjected: 1650, baseActual: 1650, rateResolved: true }],
       },
     ],

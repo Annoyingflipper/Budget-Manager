@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
-import type { Category } from '../types';
+import { formatMonth } from '../utils/month';
+import type { Bucket, Category } from '../types';
 
 async function currentUserId(): Promise<string> {
   const { data } = await supabase.auth.getUser();
@@ -21,7 +22,7 @@ export async function addCategory(name: string, icon: string): Promise<Category>
   const { data, error } = await supabase
     .from('categories')
     .insert({ user_id: userId, name, icon, display_order: nextOrder })
-    .select('id, name, display_order, icon')
+    .select('id, name, display_order, icon, bucket')
     .single();
   if (error) throw error;
   return {
@@ -29,6 +30,7 @@ export async function addCategory(name: string, icon: string): Promise<Category>
     name: data.name,
     display_order: data.display_order,
     icon: data.icon,
+    bucket: (data.bucket as Bucket | null) ?? null,
   };
 }
 
@@ -53,4 +55,35 @@ export async function moveAndDeleteCategory(srcId: number, dstId: number): Promi
 export async function reorderCategories(orderedIds: number[]): Promise<void> {
   const { error } = await supabase.rpc('reorder_categories', { ordered_ids: orderedIds });
   if (error) throw error;
+}
+
+/**
+ * Assigns a category to a 50/30/20 bucket (null clears it). The first
+ * assignment also stamps `rule_start_month`, so months before the user opted in
+ * never show rule verdicts.
+ */
+export async function setCategoryBucket(id: number, bucket: Bucket | null): Promise<void> {
+  const { error } = await supabase.from('categories').update({ bucket }).eq('id', id);
+  if (error) throw error;
+
+  const userId = await currentUserId();
+  const { data, error: readErr } = await supabase
+    .from('user_preferences')
+    .select('rule_start_month')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (readErr) throw readErr;
+  if (data?.rule_start_month) return;
+
+  const { error: upErr } = await supabase
+    .from('user_preferences')
+    .upsert(
+      {
+        user_id: userId,
+        rule_start_month: formatMonth(new Date()),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    );
+  if (upErr) throw upErr;
 }

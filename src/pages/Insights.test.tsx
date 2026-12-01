@@ -15,8 +15,8 @@ const budget: Budget = {
   income: { projected: 5000, actual: 5000 },
   categories: [
     {
-      id: 1, name: 'Food', display_order: 0, icon: '🍔',
-      items: [{ id: 11, category_id: 1, name: 'Groceries', projected: 400, actual: 450, paidOn: null, dueOn: null,
+      id: 1, name: 'Food', display_order: 0, icon: '🍔', bucket: null,
+      items: [{ id: 11, category_id: 1, name: 'Groceries', projected: 400, actual: 450, paidOn: null, dueOn: null, goalId: null,
         currency: null, rateUnitsPerUsd: null, baseProjected: 400, baseActual: 450, rateResolved: true }],
     },
   ],
@@ -45,7 +45,7 @@ describe('Insights page', () => {
     getBudget.mockResolvedValue({
       income: { projected: 4000, actual: 4000 },
       categories: [
-        { id: 1, name: 'Food', display_order: 0, icon: '🍔', items: [] },
+        { id: 1, name: 'Food', display_order: 0, icon: '🍔', bucket: null, items: [] },
       ],
     });
     render(<Insights selectedMonth="2026-06-01" budget={budget} onBack={() => {}} />);
@@ -63,7 +63,7 @@ describe('Insights page', () => {
       income: { projected: 5000, actual: 5000 },
       categories: [
         {
-          id: 1, name: 'Food', display_order: 0, icon: '🍔',
+          id: 1, name: 'Food', display_order: 0, icon: '🍔', bucket: null,
           items: [{ id: 9, category_id: 1, name: 'Groceries', projected: 400, actual: 300, paidOn: null }],
         },
       ],
