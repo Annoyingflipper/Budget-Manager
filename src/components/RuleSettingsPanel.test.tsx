@@ -1,0 +1,61 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import RuleSettingsPanel from './RuleSettingsPanel';
+import * as api from '../api/budgetRule';
+
+vi.mock('../api/budgetRule');
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(api.listRuleSettings).mockResolvedValue([]);
+  vi.mocked(api.saveRulePcts).mockResolvedValue();
+});
+
+async function setup() {
+  const user = userEvent.setup();
+  render(<RuleSettingsPanel />);
+  await waitFor(() => expect(screen.getByLabelText('Needs %')).toHaveValue(50));
+  return user;
+}
+
+async function type(user: ReturnType<typeof userEvent.setup>, label: string, v: string) {
+  const el = screen.getByLabelText(label);
+  await user.clear(el);
+  if (v) await user.type(el, v);
+}
+
+describe('RuleSettingsPanel', () => {
+  it('loads 50/30/20 when there are no saved rows', async () => {
+    await setup();
+    expect(screen.getByLabelText('Wants %')).toHaveValue(30);
+    expect(screen.getByLabelText('Savings %')).toHaveValue(20);
+    expect(screen.getByText(/Past months keep the split they were judged by/)).toBeInTheDocument();
+  });
+
+  it('saves an edited 60/20/20 split', async () => {
+    const user = await setup();
+    await type(user, 'Needs %', '60');
+    await type(user, 'Wants %', '20');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.saveRulePcts).toHaveBeenCalledWith({ needs: 60, wants: 20, savings: 20 }),
+    );
+  });
+
+  it('disables Save and says how far off when the split does not sum to 100', async () => {
+    const user = await setup();
+    await type(user, 'Savings %', '30');
+    expect(screen.getByText('Must add up to 100 (now 110)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it.each([['blank', ''], ['negative', '-5'], ['fractional', '12.5']])(
+    'disables Save for a %s value',
+    async (_name, v) => {
+      const user = await setup();
+      await type(user, 'Needs %', v);
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    },
+  );
+});

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import ThemeCard from '../components/ThemeCard';
 import CategoriesEditor from '../components/CategoriesEditor';
+import RuleSettingsPanel from '../components/RuleSettingsPanel';
 import { useTheme } from '../theme/ThemeProvider';
 import { supabase } from '../lib/supabase';
 import { getBaseCurrency, setBaseCurrency } from '../api/userPrefs';
@@ -9,7 +10,7 @@ import type { Theme } from '../theme/types';
 
 type Props = {
   onBack: () => void;
-  onCategoriesChanged: (action: 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered') => void;
+  onCategoriesChanged: (action: 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered' | 'group') => void;
   onOpenChangelog: () => void;
 };
 
@@ -104,6 +105,8 @@ export default function Settings({ onBack, onCategoriesChanged, onOpenChangelog 
           />
         ))}
       </div>
+
+      <RuleSettingsPanel />
 
       <div>
         <h2 className="text-title">Categories</h2>

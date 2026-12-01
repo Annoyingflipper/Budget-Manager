@@ -36,7 +36,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Insights = lazy(() => import('./pages/Insights'));
 const Accounts = lazy(() => import('./pages/Accounts'));
 
-type CategoryAction = 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered';
+type CategoryAction = 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered' | 'group';
 
 const TOAST_COPY: Record<CategoryAction, string> = {
   added: 'Category added.',
@@ -44,6 +44,7 @@ const TOAST_COPY: Record<CategoryAction, string> = {
   icon: 'Icon updated.',
   deleted: 'Category deleted.',
   reordered: 'Order saved.',
+  group: 'Group updated.',
 };
 
 function BudgetApp() {

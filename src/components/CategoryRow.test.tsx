@@ -64,4 +64,33 @@ describe('CategoryRow', () => {
     setup({ id: 1, name: 'Services', display_order: 0, icon: '🔧', bucket: null });
     expect(screen.getByLabelText('Name for Services')).toBeInTheDocument();
   });
+  it('selecting Savings calls setCategoryBucket and onChange with the bucket', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.setCategoryBucket).mockResolvedValue();
+    const { onChange } = setup();
+    await user.selectOptions(screen.getByLabelText('Group for Services'), 'savings');
+    await waitFor(() => {
+      expect(api.setCategoryBucket).toHaveBeenCalledWith(42, 'savings');
+      expect(onChange).toHaveBeenCalledWith({ ...baseCategory, bucket: 'savings' });
+    });
+  });
+
+  it('restores the previous group when the API rejects', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.setCategoryBucket).mockRejectedValue(new Error('boom'));
+    const { onChange } = setup({ ...baseCategory, bucket: 'needs' });
+    await user.selectOptions(screen.getByLabelText('Group for Services'), 'wants');
+    await waitFor(() => {
+      expect(onChange).toHaveBeenLastCalledWith({ ...baseCategory, bucket: 'needs' });
+    });
+  });
+
+  it('reports a group change to onCategoriesChanged', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.setCategoryBucket).mockResolvedValue();
+    const onCategoryChanged = vi.fn();
+    render(<CategoryRow category={baseCategory} onChange={vi.fn()} onDelete={vi.fn()} onCategoryChanged={onCategoryChanged} />);
+    await user.selectOptions(screen.getByLabelText('Group for Services'), 'needs');
+    await waitFor(() => expect(onCategoryChanged).toHaveBeenCalledWith('group'));
+  });
 });

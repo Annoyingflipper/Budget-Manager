@@ -13,7 +13,7 @@ type DeleteDialogState =
   | { open: true; source: Category; itemCount: number };
 
 type Props = {
-  onCategoriesChanged?: (action: 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered') => void;
+  onCategoriesChanged?: (action: 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered' | 'group') => void;
 };
 
 export default function CategoriesEditor({ onCategoriesChanged }: Props = {}) {
