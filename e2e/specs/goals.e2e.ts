@@ -26,13 +26,17 @@ let itemId = 0;
 async function resetState(): Promise<void> {
   const uid = await getTestUserId(env.E2E_USER_EMAIL);
   // Month created by the rollover test, and the goal link goes with the rows.
-  await admin.from('line_items').delete().eq('user_id', uid).eq('period_month', target);
-  await admin.from('income').delete().eq('user_id', uid).eq('period_month', target);
-  await admin.from('line_items').delete().eq('user_id', uid).eq('name', ITEM);
-  await admin.from('goals').delete().eq('user_id', uid);
-  await admin.from('categories').update({ bucket: null }).eq('user_id', uid);
-  await admin.from('budget_rule_settings').delete().eq('user_id', uid);
-  await admin.from('user_preferences').update({ rule_start_month: null }).eq('user_id', uid);
+  const steps = [
+    await admin.from('line_items').delete().eq('user_id', uid).eq('period_month', target),
+    await admin.from('income').delete().eq('user_id', uid).eq('period_month', target),
+    await admin.from('line_items').delete().eq('user_id', uid).eq('name', ITEM),
+    await admin.from('goals').delete().eq('user_id', uid),
+    await admin.from('categories').update({ bucket: null }).eq('user_id', uid),
+    await admin.from('budget_rule_settings').delete().eq('user_id', uid),
+    await admin.from('user_preferences').update({ rule_start_month: null }).eq('user_id', uid),
+  ];
+  // A silently failed reset leaks state into the chained rollover/delete-month projects.
+  for (const { error } of steps) if (error) throw new Error(`resetState: ${error.message}`);
 }
 
 test.describe('savings goals @regression', () => {

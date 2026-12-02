@@ -25,9 +25,13 @@ const savingsActual = sumActual(['Savings or Investments']);
 
 async function resetRuleState(): Promise<void> {
   const uid = await getTestUserId(env.E2E_USER_EMAIL);
-  await admin.from('categories').update({ bucket: null }).eq('user_id', uid);
-  await admin.from('budget_rule_settings').delete().eq('user_id', uid);
-  await admin.from('user_preferences').update({ rule_start_month: null }).eq('user_id', uid);
+  const steps = [
+    await admin.from('categories').update({ bucket: null }).eq('user_id', uid),
+    await admin.from('budget_rule_settings').delete().eq('user_id', uid),
+    await admin.from('user_preferences').update({ rule_start_month: null }).eq('user_id', uid),
+  ];
+  // A silently failed reset leaks state into the chained rollover/delete-month projects.
+  for (const { error } of steps) if (error) throw new Error(`resetRuleState: ${error.message}`);
 }
 
 test.describe('50/30/20 rule @regression', () => {
@@ -90,7 +94,7 @@ test.describe('50/30/20 rule @regression', () => {
     await expect(dashboardPage.rulePanel).toContainText(`${unassigned} categories have no group`);
   });
 
-  test('a custom split persists and drives the dashboard heading', async ({
+  test('saving a custom split drives the dashboard heading without a reload', async ({
     dashboardPage,
     settingsPage,
   }) => {
@@ -102,7 +106,22 @@ test.describe('50/30/20 rule @regression', () => {
     await settingsPage.saveSplit(60, 20, 20);
     await expect(settingsPage.page.getByText('Saved.')).toBeVisible();
 
-    await settingsPage.page.reload();
+    // Navigate in-app on purpose: a reload re-reads everything and would hide
+    // a dashboard that keeps judging by the old split until the next load.
+    await dashboardPage.page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('button', { name: /Budget/ })
+      .click();
+    await expect(dashboardPage.rulePanel.getByRole('heading')).toHaveText(
+      `60 / 20 / 20 — ${monthLabel(MONTH_CURRENT)}`,
+    );
+    await expect(dashboardPage.ruleRow('needs')).toContainText(`/ ${usd((income * 60) / 100)}`);
+  });
+
+  test('the saved split persists across a reload', async ({ dashboardPage }) => {
+    // A separate check from the one above: this one is about storage, that
+    // one is about the app propagating the change.
+    await dashboardPage.goto();
     await expect(dashboardPage.rulePanel.getByRole('heading')).toHaveText(
       `60 / 20 / 20 — ${monthLabel(MONTH_CURRENT)}`,
     );
