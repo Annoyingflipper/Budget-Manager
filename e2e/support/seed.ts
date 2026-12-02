@@ -9,6 +9,8 @@ import {
   MONTH_PRIOR,
   type SeedItem,
 } from '../data/baseline';
+// Pure data module (no imports), safe to share with the app.
+import { LATEST_VERSION } from '../../src/changelog';
 
 export type CategoryIdMap = Map<string, number>;
 
@@ -63,6 +65,12 @@ export async function reseedTestUser(): Promise<CategoryIdMap> {
         theme: 'peach',
         color_mode: 'light',
         base_currency: 'USD',
+        // The changelog modal appears after the dashboard loads. On a slow load
+        // that is later than DashboardPage.goto() waits for it, so it opened over
+        // the page and intercepted every click, and the test never dismissed it
+        // (so it stayed unseen for every following spec). Specs are not about
+        // the changelog; mark the current one as seen.
+        last_seen_changelog_version: LATEST_VERSION,
         // v2.3: null = the dashboard shows the 50/30/20 invite, not the panel.
         rule_start_month: null,
       },

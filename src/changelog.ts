@@ -7,6 +7,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.3',
+    date: '2026-12-02',
+    title: 'Your 50/30/20',
+    highlights: [
+      'Give each category a group (Needs, Wants or Savings) in Settings.',
+      'The dashboard tells you when Needs or Wants go over, or Savings falls short.',
+      'Link a savings expense to a goal; the new 🎯 Goals page shows progress, your streak and history.',
+      'Change your split any time. Past months keep the one they had.',
+    ],
+  },
+  {
     version: '2.2',
     date: '2026-09-20',
     title: 'A proper look',

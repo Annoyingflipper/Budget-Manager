@@ -6,7 +6,7 @@ test.describe('app shell @smoke', () => {
     const nav = dashboardPage.page.getByRole('navigation', { name: 'Main' });
     await expect(nav).toBeVisible();
 
-    for (const label of ['Budget', 'Accounts', 'Insights', 'Settings']) {
+    for (const label of ['Budget', 'Goals', 'Accounts', 'Insights', 'Settings']) {
       await expect(nav.getByRole('button', { name: label })).toBeVisible();
     }
   });
@@ -31,11 +31,30 @@ test.describe('app shell @smoke', () => {
 
     const nav = dashboardPage.page.getByRole('navigation', { name: 'Main' });
     await expect(nav).toBeVisible();
-    for (const label of ['Budget', 'Accounts', 'Insights', 'Settings']) {
+    for (const label of ['Budget', 'Goals', 'Accounts', 'Insights', 'Settings']) {
       await expect(nav.getByRole('button', { name: label })).toBeVisible();
     }
     // Sign out is not in the bar on mobile — it lives in Settings.
     await expect(nav.getByRole('button', { name: 'Log out' })).toHaveCount(0);
+  });
+
+  test('the five-tab bar fits a 375px phone without overflow or clipped labels', async ({ dashboardPage }) => {
+    await dashboardPage.page.setViewportSize({ width: 375, height: 812 });
+    await dashboardPage.goto();
+    const nav = dashboardPage.page.getByRole('navigation', { name: 'Main' });
+    await expect(nav.getByRole('button', { name: 'Goals' })).toBeVisible();
+
+    const overflow = await nav.evaluate((el) => ({
+      navScroll: el.scrollWidth - el.clientWidth,
+      pageScroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      // Any tab whose own contents are wider than the tab (a clipped label).
+      clipped: Array.from(el.querySelectorAll('button'))
+        .filter((b) => b.scrollWidth > b.clientWidth)
+        .map((b) => b.textContent),
+    }));
+    expect(overflow.navScroll).toBeLessThanOrEqual(0);
+    expect(overflow.pageScroll).toBeLessThanOrEqual(0);
+    expect(overflow.clipped).toEqual([]);
   });
 
   test('a mobile user can still sign out, from Settings', async ({ dashboardPage }) => {
