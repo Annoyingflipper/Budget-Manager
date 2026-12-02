@@ -43,7 +43,7 @@ jobs:
         run: npm run check:bundle
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # pinned: ubuntu-latest moved to 26.04, which Playwright chromium does not support yet (Dec 2026)
     # Serialize against the shared QA test user across concurrent runs.
     concurrency:
       group: e2e-${{ github.ref }}
