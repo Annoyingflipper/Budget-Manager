@@ -46,4 +46,11 @@ describe('GoalCard', () => {
     );
     confirm.mockRestore();
   });
+
+  it('limits the name to the 60 characters the database allows', async () => {
+    const user = userEvent.setup();
+    render(<GoalCard goal={goal} progress={0} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Edit Emergency fund' }));
+    expect(screen.getByLabelText('Goal name')).toHaveAttribute('maxLength', '60');
+  });
 });

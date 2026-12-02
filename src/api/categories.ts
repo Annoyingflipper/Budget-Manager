@@ -59,31 +59,36 @@ export async function reorderCategories(orderedIds: number[]): Promise<void> {
 
 /**
  * Assigns a category to a 50/30/20 bucket (null clears it). The first
- * assignment also stamps `rule_start_month`, so months before the user opted in
- * never show rule verdicts.
+ * assignment of an actual group also stamps `rule_start_month`, so months
+ * before the user opted in never show rule verdicts. Clearing a group is not
+ * opting in. The stamp is best-effort: once the bucket UPDATE has committed,
+ * a prefs failure must not make the caller roll its UI back off the DB.
  */
 export async function setCategoryBucket(id: number, bucket: Bucket | null): Promise<void> {
   const { error } = await supabase.from('categories').update({ bucket }).eq('id', id);
   if (error) throw error;
+  if (bucket === null) return;
 
-  const userId = await currentUserId();
-  const { data, error: readErr } = await supabase
-    .from('user_preferences')
-    .select('rule_start_month')
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (readErr) throw readErr;
-  if (data?.rule_start_month) return;
+  try {
+    const userId = await currentUserId();
+    const { data, error: readErr } = await supabase
+      .from('user_preferences')
+      .select('rule_start_month')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (readErr || data?.rule_start_month) return;
 
-  const { error: upErr } = await supabase
-    .from('user_preferences')
-    .upsert(
-      {
-        user_id: userId,
-        rule_start_month: formatMonth(new Date()),
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id' },
-    );
-  if (upErr) throw upErr;
+    await supabase
+      .from('user_preferences')
+      .upsert(
+        {
+          user_id: userId,
+          rule_start_month: formatMonth(new Date()),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      );
+  } catch {
+    // Best effort: the next assignment retries the stamp.
+  }
 }

@@ -9,18 +9,27 @@ let singleData: unknown = null;
 // awaiting the chain (or calling single) resolves the table's fixture.
 function builder(table: string) {
   const chain: Record<string, unknown> = {};
+  let window: [number, number] | null = null;
   for (const m of ['select', 'eq', 'gte', 'lte', 'insert', 'update', 'delete', 'order']) {
     chain[m] = (...args: unknown[]) => {
       calls.push({ table, kind: m, args });
       return chain;
     };
   }
+  // PostgREST range is inclusive on both ends.
+  chain.range = (from: number, to: number) => {
+    calls.push({ table, kind: 'range', args: [from, to] });
+    window = [from, to];
+    return chain;
+  };
   chain.single = () => {
     calls.push({ table, kind: 'single', args: [] });
     return Promise.resolve({ data: singleData, error: null });
   };
-  chain.then = (resolve: (v: unknown) => unknown) =>
-    resolve({ data: tables[table] ?? [], error: null });
+  chain.then = (resolve: (v: unknown) => unknown) => {
+    const rows = (tables[table] as unknown[] | undefined) ?? [];
+    resolve({ data: window ? rows.slice(window[0], window[1] + 1) : rows, error: null });
+  };
   return chain;
 }
 
@@ -123,6 +132,34 @@ describe('api/goals getRuleHistory', () => {
     expect(months[1].income).toEqual({ projected: 0, actual: 0 });
     expect(months[1].categories[0].items[0].baseActual).toBe(25);
     expect(months[2].categories[0].items.map((i) => i.id)).toEqual([2]);
+  });
+
+  it('pages line_items past the 1000-row default instead of silently capping', async () => {
+    tables.categories = [cat];
+    tables.line_items = Array.from({ length: 1005 }, (_, i) => item(i + 1, '2026-09-01'));
+    const { months } = await getRuleHistory('2026-08-01', '2026-10-01');
+    expect(months[0].categories[0].items).toHaveLength(1005);
+    expect(q('line_items', 'range').map((c) => c.args)).toEqual([[0, 999], [1000, 1999]]);
+    // Deterministic paging needs a unique tiebreaker after created_at.
+    expect(q('line_items', 'order').map((c) => c.args[0])).toEqual(['created_at', 'id', 'created_at', 'id']);
+  });
+
+  it('pages income the same way', async () => {
+    tables.categories = [cat];
+    tables.income = Array.from({ length: 1002 }, (_, i) => ({
+      period_month: `m${String(i).padStart(4, '0')}`, projected: '1', actual: '1',
+    }));
+    const { months } = await getRuleHistory('2026-08-01', '2026-10-01');
+    expect(months).toHaveLength(1002);
+    expect(q('income', 'range').map((c) => c.args)).toEqual([[0, 999], [1000, 1999]]);
+    expect(q('income', 'order')[0].args[0]).toBe('period_month');
+  });
+
+  it('asks for a second page after an exactly full page, then stops on an empty one', async () => {
+    tables.categories = [cat];
+    tables.line_items = Array.from({ length: 1000 }, (_, i) => item(i + 1, '2026-09-01'));
+    await getRuleHistory('2026-08-01', '2026-10-01');
+    expect(q('line_items', 'range')).toHaveLength(2);
   });
 
   it('returns no months when nothing is in range', async () => {

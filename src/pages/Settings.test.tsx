@@ -47,11 +47,22 @@ vi.mock('../api/categories', () => ({
   reorderCategories: vi.fn(),
 }));
 
+vi.mock('../components/RuleSettingsPanel', () => ({
+  default: ({ onSaved }: { onSaved?: () => void }) => (
+    <button type="button" onClick={onSaved}>mock-save-split</button>
+  ),
+}));
+
 import Settings from './Settings';
 
-function renderSettings() {
+function renderSettings(onRuleSaved: () => void = vi.fn()) {
   return render(
-    <Settings onBack={vi.fn()} onCategoriesChanged={vi.fn()} onOpenChangelog={vi.fn()} />
+    <Settings
+      onBack={vi.fn()}
+      onCategoriesChanged={vi.fn()}
+      onOpenChangelog={vi.fn()}
+      onRuleSaved={onRuleSaved}
+    />
   );
 }
 
@@ -69,5 +80,13 @@ describe('Settings', () => {
     renderSettings();
     await user.click(screen.getByRole('button', { name: 'Log out' }));
     expect(signOut).toHaveBeenCalled();
+  });
+
+  it('passes the split-saved signal up so the dashboard can re-read the split', async () => {
+    const onRuleSaved = vi.fn();
+    const user = userEvent.setup();
+    renderSettings(onRuleSaved);
+    await user.click(screen.getByRole('button', { name: 'mock-save-split' }));
+    expect(onRuleSaved).toHaveBeenCalledTimes(1);
   });
 });

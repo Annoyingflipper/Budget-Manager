@@ -12,11 +12,13 @@ type Props = {
   onBack: () => void;
   onCategoriesChanged: (action: 'added' | 'renamed' | 'icon' | 'deleted' | 'reordered' | 'group') => void;
   onOpenChangelog: () => void;
+  /** The 50/30/20 split was saved; the dashboard must re-read it. */
+  onRuleSaved: () => void;
 };
 
 const THEMES: Theme[] = ['peach', 'sage', 'lavender'];
 
-export default function Settings({ onBack, onCategoriesChanged, onOpenChangelog }: Props) {
+export default function Settings({ onBack, onCategoriesChanged, onOpenChangelog, onRuleSaved }: Props) {
   const { theme, mode, setTheme, setMode } = useTheme();
   const [baseCurrency, setBase] = useState<Currency>('USD');
 
@@ -106,7 +108,7 @@ export default function Settings({ onBack, onCategoriesChanged, onOpenChangelog 
         ))}
       </div>
 
-      <RuleSettingsPanel />
+      <RuleSettingsPanel onSaved={onRuleSaved} />
 
       <div>
         <h2 className="text-title">Categories</h2>

@@ -12,9 +12,9 @@ beforeEach(() => {
   vi.mocked(api.saveRulePcts).mockResolvedValue();
 });
 
-async function setup() {
+async function setup(onSaved?: () => void) {
   const user = userEvent.setup();
-  render(<RuleSettingsPanel />);
+  render(<RuleSettingsPanel onSaved={onSaved} />);
   await waitFor(() => expect(screen.getByLabelText('Needs %')).toHaveValue(50));
   return user;
 }
@@ -41,6 +41,22 @@ describe('RuleSettingsPanel', () => {
     await waitFor(() =>
       expect(api.saveRulePcts).toHaveBeenCalledWith({ needs: 60, wants: 20, savings: 20 }),
     );
+  });
+
+  it('tells the app after a successful save, and not after a failed one', async () => {
+    const onSaved = vi.fn();
+    const user = await setup(onSaved);
+    await type(user, 'Needs %', '60');
+    await type(user, 'Wants %', '20');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+
+    vi.mocked(api.saveRulePcts).mockRejectedValueOnce(new Error('nope'));
+    await type(user, 'Wants %', '10');
+    await type(user, 'Savings %', '30');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('nope');
+    expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
   it('disables Save and says how far off when the split does not sum to 100', async () => {

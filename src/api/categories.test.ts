@@ -147,5 +147,51 @@ describe('api/categories', () => {
       await setCategoryBucket(5, null);
       expect(calls.find((c) => c.kind === 'update')?.args[0]).toEqual({ bucket: null });
     });
+
+    it('choosing "No group" never stamps rule_start_month, even when it is null', async () => {
+      mockTables(null);
+      await setCategoryBucket(5, null);
+      expect(calls.find((c) => c.kind === 'update')?.args[0]).toEqual({ bucket: null });
+      expect(calls.some((c) => c.kind === 'prefs-upsert')).toBe(false);
+    });
+
+    it('a failed rule_start_month upsert does not undo the committed bucket', async () => {
+      fromMock.mockImplementation((table: string) => {
+        if (table === 'user_preferences') {
+          const chain: Record<string, unknown> = {};
+          chain.select = () => chain;
+          chain.eq = () => chain;
+          chain.maybeSingle = () => Promise.resolve({ data: { rule_start_month: null }, error: null });
+          chain.upsert = () => Promise.resolve({ error: new Error('prefs down') });
+          return chain;
+        }
+        return builder();
+      });
+      await expect(setCategoryBucket(5, 'needs')).resolves.toBeUndefined();
+    });
+
+    it('a failed rule_start_month read does not undo the committed bucket', async () => {
+      fromMock.mockImplementation((table: string) => {
+        if (table === 'user_preferences') {
+          const chain: Record<string, unknown> = {};
+          chain.select = () => chain;
+          chain.eq = () => chain;
+          chain.maybeSingle = () => Promise.resolve({ data: null, error: new Error('read down') });
+          return chain;
+        }
+        return builder();
+      });
+      await expect(setCategoryBucket(5, 'needs')).resolves.toBeUndefined();
+    });
+
+    it('still throws when the bucket UPDATE itself fails', async () => {
+      fromMock.mockImplementation(() => {
+        const chain: Record<string, unknown> = {};
+        chain.update = () => chain;
+        chain.eq = () => Promise.resolve({ error: new Error('update failed') });
+        return chain;
+      });
+      await expect(setCategoryBucket(5, 'needs')).rejects.toThrow('update failed');
+    });
   });
 });

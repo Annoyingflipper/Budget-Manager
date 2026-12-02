@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import GoalCard from '../components/GoalCard';
 import { listGoals } from '../api/goals';
 import { addGoal, updateGoal, deleteGoal, getRuleHistory } from '../api/goalsAdmin';
@@ -52,6 +52,8 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
   const [formOpen, setFormOpen] = useState(false);
   const [formName, setFormName] = useState('');
   const [formTarget, setFormTarget] = useState('');
+  const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false);
   const currentMonth = formatMonth(new Date());
 
   const fail = useCallback((e: unknown) => {
@@ -88,12 +90,17 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
   const income = incomeBase(currentIncome);
 
   async function create(name: string, targetAmount: number) {
+    // One add in flight at a time: a double-tap would insert the goal twice.
+    if (addingRef.current) return;
+    addingRef.current = true;
+    setAdding(true);
     setError(null);
     try {
       const created = await addGoal({ name, targetAmount });
       setGoals((list) => [...list, created]);
       onGoalsChanged();
     } catch (e) { fail(e); }
+    finally { addingRef.current = false; setAdding(false); }
   }
 
   async function submitForm() {
@@ -119,11 +126,8 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
 
   const handleUpdate = useCallback(async (id: number, patch: { name?: string; targetAmount?: number }) => {
     setError(null);
-    let previous: Goal[] = [];
-    setGoals((list) => {
-      previous = list;
-      return list.map((g) => (g.id === id ? { ...g, ...patch } : g));
-    });
+    const previous = goals;
+    setGoals(previous.map((g) => (g.id === id ? { ...g, ...patch } : g)));
     try {
       await updateGoal(id, patch);
       onGoalsChanged();
@@ -131,15 +135,12 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
       setGoals(previous);
       fail(e);
     }
-  }, [fail, onGoalsChanged]);
+  }, [goals, fail, onGoalsChanged]);
 
   const handleDelete = useCallback(async (id: number) => {
     setError(null);
-    let previous: Goal[] = [];
-    setGoals((list) => {
-      previous = list;
-      return list.filter((g) => g.id !== id);
-    });
+    const previous = goals;
+    setGoals(previous.filter((g) => g.id !== id));
     try {
       await deleteGoal(id);
       onGoalsChanged();
@@ -147,7 +148,7 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
       setGoals(previous);
       fail(e);
     }
-  }, [fail, onGoalsChanged]);
+  }, [goals, fail, onGoalsChanged]);
 
   const openSuggestions = SUGGESTIONS.filter(
     (s) => !goals.some((g) => g.name.toLowerCase() === s.name.toLowerCase()),
@@ -166,7 +167,7 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
         <p className="text-muted text-body">What you are saving for, and how steadily.</p>
       </div>
 
-      {error && <div className="text-negative text-caption">{error}</div>}
+      {error && <div role="alert" className="text-negative text-caption">{error}</div>}
 
       <section className="bg-card rounded-card p-4 grid grid-cols-2 gap-4" aria-label="Summary">
         {startMonth === null ? (
@@ -208,7 +209,8 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
                 key={s.name}
                 type="button"
                 onClick={() => suggest(s.name, s.multiple)}
-                className="w-full text-left text-label text-muted bg-bg rounded-control px-2.5 py-1.5"
+                disabled={adding}
+                className="w-full text-left text-label text-muted bg-bg rounded-control px-2.5 py-1.5 disabled:opacity-50"
               >
                 {income > 0
                   ? `${s.name} — ${s.multiple}× income (${formatMoney(Math.round(income * s.multiple * 100) / 100)})`
@@ -229,7 +231,7 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
               aria-label="Goal name"
               placeholder="Goal name"
               value={formName}
-              maxLength={80}
+              maxLength={60}
               onChange={(e) => setFormName(e.target.value)}
               className="w-full px-2 py-1 border border-highlight rounded-control bg-card text-body"
             />
@@ -243,7 +245,7 @@ export default function Goals({ onBack, currentIncome, onGoalsChanged }: Props) 
               className="w-full px-2 py-1 border border-highlight rounded-control bg-card text-body"
             />
             <div className="flex gap-2">
-              <button type="submit" className="text-label bg-text text-card rounded-control px-3 py-1.5">
+              <button type="submit" disabled={adding} className="text-label bg-text text-card rounded-control px-3 py-1.5 disabled:opacity-50">
                 Save
               </button>
               <button type="button" onClick={() => setFormOpen(false)} className="text-label text-muted px-3 py-1.5">

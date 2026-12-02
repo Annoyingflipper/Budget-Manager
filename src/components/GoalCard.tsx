@@ -51,7 +51,7 @@ export default function GoalCard({ goal, progress, onUpdate, onDelete }: Props) 
           type="text"
           aria-label="Goal name"
           value={name}
-          maxLength={80}
+          maxLength={60}
           onChange={(e) => setName(e.target.value)}
           className="w-full px-2 py-1 border border-highlight rounded-control bg-card text-body"
         />

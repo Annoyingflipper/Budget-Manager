@@ -19,7 +19,12 @@ function parsePct(text: string): number | null {
   return n <= 100 ? n : null;
 }
 
-export default function RuleSettingsPanel() {
+type Props = {
+  /** Called after a successful save so the dashboard can re-read the split. */
+  onSaved?: () => void;
+};
+
+export default function RuleSettingsPanel({ onSaved }: Props) {
   const [values, setValues] = useState<Record<Field, string>>({
     needs: String(DEFAULT_PCTS.needs),
     wants: String(DEFAULT_PCTS.wants),
@@ -63,6 +68,7 @@ export default function RuleSettingsPanel() {
         savings: parsed[2] as number,
       });
       setSaved(true);
+      onSaved?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

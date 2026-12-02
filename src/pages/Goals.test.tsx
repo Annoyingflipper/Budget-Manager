@@ -180,4 +180,82 @@ describe('Goals page', () => {
     expect(deleteGoal).toHaveBeenCalledWith(7);
     expect(onGoalsChanged).toHaveBeenCalled();
   });
+
+  it('a double-tap on a suggestion adds the goal once', async () => {
+    let resolve!: (g: unknown) => void;
+    addGoal.mockReturnValue(new Promise((r) => { resolve = r; }));
+    setup();
+    const user = userEvent.setup();
+    const btn = await screen.findByRole('button', { name: /Emergency fund — 6×/ });
+    await user.click(btn);
+    await user.click(btn);
+    expect(addGoal).toHaveBeenCalledTimes(1);
+    resolve({ id: 9, name: 'Emergency fund', icon: '🎯', targetAmount: 300000, displayOrder: 1 });
+    expect(await screen.findByText('Emergency fund')).toBeInTheDocument();
+  });
+
+  it('a double-submit of the add form adds the goal once', async () => {
+    let resolve!: (g: unknown) => void;
+    addGoal.mockReturnValue(new Promise((r) => { resolve = r; }));
+    setup();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add goal' }));
+    await user.type(screen.getByLabelText('Goal name'), 'Trip');
+    await user.type(screen.getByLabelText('Target amount'), '800{Enter}{Enter}');
+    expect(addGoal).toHaveBeenCalledTimes(1);
+    resolve({ id: 3, name: 'Trip', icon: '🎯', targetAmount: 800, displayOrder: 1 });
+    await screen.findByText('Trip');
+  });
+
+  it('allows a new add once the previous one has settled', async () => {
+    addGoal.mockRejectedValueOnce(new Error('boom'));
+    setup();
+    const user = userEvent.setup();
+    const btn = await screen.findByRole('button', { name: /Emergency fund — 6×/ });
+    await user.click(btn);
+    await screen.findByText('boom');
+    addGoal.mockResolvedValue({ id: 9, name: 'Emergency fund', icon: '🎯', targetAmount: 300000, displayOrder: 1 });
+    await user.click(await screen.findByRole('button', { name: /Emergency fund — 6×/ }));
+    expect(addGoal).toHaveBeenCalledTimes(2);
+  });
+
+  it('limits goal names to the 60 characters the database allows', async () => {
+    setup();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Add goal' }));
+    expect(screen.getByLabelText('Goal name')).toHaveAttribute('maxLength', '60');
+  });
+
+  it('announces errors with role=alert', async () => {
+    addGoal.mockRejectedValue(new Error('boom'));
+    setup();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Emergency fund — 6×/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+  });
+
+  it('a rejected update restores the previous goal list', async () => {
+    updateGoal.mockRejectedValue(new Error('save failed'));
+    setup({ goals: [{ id: 7, name: 'Trip', icon: '🎯', targetAmount: 100, displayOrder: 1 }] });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit Trip' }));
+    const input = screen.getByLabelText('Goal name');
+    await user.clear(input);
+    await user.type(input, 'Holiday');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('save failed');
+    expect(screen.getByText('Trip')).toBeInTheDocument();
+    expect(screen.queryByText('Holiday')).not.toBeInTheDocument();
+  });
+
+  it('a rejected delete restores the goal', async () => {
+    deleteGoal.mockRejectedValue(new Error('delete failed'));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { onGoalsChanged } = setup({ goals: [{ id: 7, name: 'Trip', icon: '🎯', targetAmount: 100, displayOrder: 1 }] });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Delete Trip' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('delete failed');
+    expect(screen.getByText('Trip')).toBeInTheDocument();
+    expect(onGoalsChanged).not.toHaveBeenCalled();
+  });
 });

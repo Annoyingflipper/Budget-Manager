@@ -50,6 +50,23 @@ export async function deleteGoal(id: number): Promise<void> {
   if (error) throw error;
 }
 
+// PostgREST caps a response at max_rows (1000), silently. Page explicitly so
+// a long history can never drop its newest rows.
+const PAGE_SIZE = 1000;
+
+async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const all: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    const rows = data ?? [];
+    all.push(...rows);
+    if (rows.length < PAGE_SIZE) return all;
+  }
+}
+
 /** Per-month budgets across a range, for rule-history views. Months ascending. */
 export async function getRuleHistory(
   startMonth: string,
@@ -57,13 +74,16 @@ export async function getRuleHistory(
 ): Promise<HistoryInput> {
   const userId = await currentUserId();
 
-  const { data: income, error: incomeErr } = await supabase
-    .from('income')
-    .select('period_month, projected, actual')
-    .eq('user_id', userId)
-    .gte('period_month', startMonth)
-    .lte('period_month', throughMonth);
-  if (incomeErr) throw incomeErr;
+  const income = await fetchAll((from, to) =>
+    supabase
+      .from('income')
+      .select('period_month, projected, actual')
+      .eq('user_id', userId)
+      .gte('period_month', startMonth)
+      .lte('period_month', throughMonth)
+      .order('period_month')
+      .range(from, to),
+  );
 
   const { data: categories, error: catErr } = await supabase
     .from('categories')
@@ -72,23 +92,27 @@ export async function getRuleHistory(
     .order('display_order');
   if (catErr) throw catErr;
 
-  const { data: items, error: itemsErr } = await supabase
-    .from('line_items')
-    .select(
-      'id, category_id, name, period_month, projected, actual, paid_on, due_on, currency, rate_units_per_usd, goal_id',
-    )
-    .eq('user_id', userId)
-    .gte('period_month', startMonth)
-    .lte('period_month', throughMonth)
-    .order('created_at');
-  if (itemsErr) throw itemsErr;
+  // created_at alone is not unique, so id breaks ties and keeps pages stable.
+  const items = await fetchAll((from, to) =>
+    supabase
+      .from('line_items')
+      .select(
+        'id, category_id, name, period_month, projected, actual, paid_on, due_on, currency, rate_units_per_usd, goal_id',
+      )
+      .eq('user_id', userId)
+      .gte('period_month', startMonth)
+      .lte('period_month', throughMonth)
+      .order('created_at')
+      .order('id')
+      .range(from, to),
+  );
 
   const base = await getBaseCurrency();
   const rates = await listRates();
   const today = todayISO();
 
   const incomeByMonth = new Map<string, { projected: number; actual: number }>();
-  for (const r of income ?? []) {
+  for (const r of income) {
     incomeByMonth.set(r.period_month as string, {
       projected: Number(r.projected),
       actual: Number(r.actual),
@@ -96,7 +120,7 @@ export async function getRuleHistory(
   }
 
   const itemsByMonth = new Map<string, Map<number, LineItem[]>>();
-  for (const raw of items ?? []) {
+  for (const raw of items) {
     const row = raw as Record<string, unknown>;
     const month = row.period_month as string;
     const item = normalizeItem(row, base, rates, today);

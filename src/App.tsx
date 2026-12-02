@@ -210,6 +210,10 @@ function BudgetApp() {
     setToast({ message: TOAST_COPY[action], type: 'success' });
   }, []);
 
+  // The split lives in App's ruleSettings; re-read it so the dashboard and the
+  // Goals page never judge a month by different splits.
+  const handleRuleSaved = useCallback(() => setRefreshCounter((n) => n + 1), []);
+
   const dismissChangelog = useCallback(async () => {
     setChangelogOpen(false);
     try { await setLastSeenChangelogVersion(LATEST_VERSION); }
@@ -234,6 +238,7 @@ function BudgetApp() {
                 onBack={() => setPage('budget')}
                 onCategoriesChanged={handleCategoriesChanged}
                 onOpenChangelog={() => setChangelogOpen(true)}
+                onRuleSaved={handleRuleSaved}
               />
             ) : page === 'accounts' ? (
               <Accounts onBack={() => setPage('budget')} base={baseCurrency} />
